@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draft Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0e0e0f; --surface:#161618; --surface2:#1e1e21;
+  --border:#2a2a2e; --border-light:#333338;
+  --accent:#c8f060; --accent-dim:rgba(200,240,96,0.12); --accent-dim2:rgba(200,240,96,0.06);
+  --text:#e8e8ec; --text-dim:#888892; --text-dimmer:#555560;
+  --danger:#ff6b6b; --danger-dim:rgba(255,107,107,0.1);
+  --warning:#ffd166; --warning-dim:rgba(255,209,102,0.12);
+  --info:#7eb3ff; --info-dim:rgba(126,179,255,0.1);
+  --green:#7ddfaa; --green-dim:rgba(125,223,170,0.08);
+  --r:10px; --rs:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Geist',sans-serif;font-size:14px;line-height:1.6;}
+.app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:auto 1fr;height:100vh;overflow:hidden;}
+.header{grid-column:1/-1;padding:13px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);gap:12px;}
+.logo{display:flex;align-items:baseline;gap:10px;flex-shrink:0;}
+.logo-title{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:-0.3px;}
+.mode-badge{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);background:var(--accent-dim);border:1px solid rgba(200,240,96,0.2);padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.08em;}
+.header-right{display:flex;gap:8px;align-items:center;}
+.sidebar{border-right:1px solid var(--border);background:var(--surface);overflow-y:auto;padding:18px;display:flex;flex-direction:column;}
+.main{overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px;}
+
+/* Sidebar sections */
+.sec{border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:14px;}
+.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:3px 0;user-select:none;}
+.sec-hdr:hover .sec-title{color:var(--text-dim);}
+.sec-title{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dimmer);display:flex;align-items:center;gap:6px;transition:color 0.15s;}
+.sec-arrow{font-size:9px;color:var(--text-dimmer);transition:transform 0.2s;display:inline-block;}
+.sec-arrow.open{transform:rotate(90deg);}
+.sec-body{margin-top:11px;display:flex;flex-direction:column;gap:9px;}
+.sec-body.hidden{display:none;}
+
+/* Main panels */
+.mpanel{}
+.mpanel-hdr{display:flex;align-items:center;cursor:pointer;margin-bottom:8px;user-select:none;}
+.mpanel-hdr:hover .plabel{color:var(--text-dim);}
+.plabel{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dimmer);flex:1;display:flex;align-items:center;gap:6px;transition:color 0.15s;}
+.plabel::after{content:'';flex:1;height:1px;background:var(--border);}
+.carrow{font-size:9px;color:var(--text-dimmer);transition:transform 0.2s;margin-right:8px;}
+.carrow.open{transform:rotate(90deg);}
+.mpanel-body.hidden{display:none;}
+
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:15px;}
+
+label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px;font-weight:500;}
+.opt{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-dimmer);margin-left:4px;}
+textarea,input[type="text"],select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'Geist',sans-serif;font-size:13px;padding:8px 11px;outline:none;line-height:1.5;transition:border-color 0.15s;}
+textarea{resize:vertical;}
+textarea:focus,input[type="text"]:focus,select:focus{border-color:var(--border-light);}
+textarea::placeholder,input::placeholder{color:var(--text-dimmer);}
+select option{background:var(--surface2);}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--rs);font-family:'Geist',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all 0.15s;white-space:nowrap;}
+.btn:disabled{opacity:0.38;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#0e0e0f;border-color:var(--accent);}
+.btn-primary:not(:disabled):hover{background:#d4f470;}
+.btn-ghost{background:transparent;color:var(--text-dim);border-color:var(--border);}
+.btn-ghost:not(:disabled):hover{background:var(--surface2);color:var(--text);border-color:var(--border-light);}
+.btn-editorial{background:transparent;color:var(--info);border-color:rgba(126,179,255,0.3);}
+.btn-editorial:not(:disabled):hover{background:var(--info-dim);}
+.btn-fact{background:transparent;color:var(--warning);border-color:rgba(255,209,102,0.3);}
+.btn-fact:not(:disabled):hover{background:var(--warning-dim);}
+.btn-fix{background:transparent;color:var(--green);border-color:rgba(125,223,170,0.3);}
+.btn-fix:not(:disabled):hover{background:var(--green-dim);}
+.btn-danger{background:transparent;color:var(--danger);border-color:rgba(255,107,107,0.3);}
+.btn-danger:not(:disabled):hover{background:var(--danger-dim);}
+.btn-sm{padding:4px 10px;font-size:12px;}
+.btn-full{width:100%;justify-content:center;}
+.action-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+
+/* Source cards */
+.src-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);overflow:hidden;margin-bottom:8px;}
+.src-card:last-child{margin-bottom:0;}
+.src-hdr{display:flex;align-items:center;padding:7px 11px;background:var(--surface2);cursor:pointer;user-select:none;gap:8px;}
+.src-title{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dimmer);letter-spacing:0.06em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.src-actions{display:flex;gap:3px;align-items:center;flex-shrink:0;}
+.src-body{padding:10px 11px;display:flex;flex-direction:column;gap:8px;}
+.src-body.hidden{display:none;}
+.icon-btn{background:none;border:none;color:var(--text-dimmer);cursor:pointer;font-size:12px;padding:2px 5px;border-radius:3px;transition:color 0.1s;line-height:1;}
+.icon-btn:hover{color:var(--text);}
+.icon-btn.del:hover{color:var(--danger);}
+.cb-row{display:flex;align-items:center;gap:7px;cursor:pointer;}
+.cb-row input[type="checkbox"]{width:13px;height:13px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+.cb-row span{font-size:12px;color:var(--text-dim);}
+.add-btn{width:100%;padding:8px;border:1px dashed var(--border);border-radius:var(--rs);background:transparent;color:var(--text-dimmer);font-size:12px;font-family:'Geist',sans-serif;cursor:pointer;transition:all 0.15s;text-align:center;}
+.add-btn:hover{border-color:var(--border-light);color:var(--text-dim);background:var(--surface2);}
+
+/* Draft area */
+.draft-area{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:14px;font-size:14px;color:var(--text);line-height:1.75;min-height:150px;white-space:pre-wrap;font-family:'Geist',sans-serif;}
+.draft-area[contenteditable="true"]:focus{outline:none;border-color:var(--border-light);}
+.draft-area[contenteditable="true"]:empty:before{content:attr(data-placeholder);color:var(--text-dimmer);pointer-events:none;font-style:italic;font-size:13px;}
+
+/* Blog preview */
+.blog-preview{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:20px 24px;font-size:14px;line-height:1.8;color:var(--text);min-height:150px;}
+.blog-preview h1{font-family:'Instrument Serif',serif;font-size:24px;margin-bottom:16px;color:var(--text);line-height:1.3;}
+.blog-preview h2{font-family:'Instrument Serif',serif;font-size:19px;margin:20px 0 10px;color:var(--text);}
+.blog-preview h3{font-size:16px;font-weight:600;margin:16px 0 8px;color:var(--text);}
+.blog-preview p{margin-bottom:12px;}
+.blog-preview a{color:var(--accent);text-decoration:underline;}
+.blog-preview strong{font-weight:600;}
+.blog-preview em{font-style:italic;}
+.blog-preview code{font-family:'DM Mono',monospace;font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px;}
+.blog-preview ul,.blog-preview ol{margin:8px 0 12px 20px;}
+.blog-preview li{margin-bottom:4px;}
+.blog-preview blockquote{border-left:3px solid var(--accent);padding-left:14px;margin:12px 0;color:var(--text-dim);font-style:italic;}
+
+.raw-md{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:14px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;color:var(--text-dim);white-space:pre-wrap;min-height:150px;}
+
+/* Check results */
+.check-result{border-radius:var(--rs);padding:11px 13px;font-size:13px;line-height:1.7;white-space:pre-wrap;}
+.result-clean{background:var(--green-dim);border:1px solid rgba(125,223,170,0.18);color:var(--green);}
+.result-editorial{background:var(--info-dim);border:1px solid rgba(126,179,255,0.2);color:#a8c8ff;}
+.result-fact{background:var(--warning-dim);border:1px solid rgba(255,209,102,0.2);color:#e8c76a;}
+
+/* Score badge */
+.score-badge{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);}
+.score-num{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;line-height:1;}
+.score-meta{font-size:11px;color:var(--text-dim);line-height:1.4;}
+.score-lbl{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dimmer);display:block;margin-bottom:2px;}
+
+/* Diff */
+.diff-view{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:13px 15px;font-size:13px;line-height:1.8;font-family:'Geist',sans-serif;white-space:pre-wrap;}
+.diff-del{background:rgba(255,107,107,0.18);color:#ff9999;text-decoration:line-through;border-radius:2px;padding:0 2px;}
+.diff-add{background:rgba(125,223,170,0.18);color:var(--green);border-radius:2px;padding:0 2px;}
+.diff-lbl{font-family:'DM Mono',monospace;font-size:9px;color:var(--text-dimmer);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;}
+
+/* Versions */
+.ver-list{display:flex;flex-direction:column;gap:4px;}
+.ver-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--rs);background:var(--bg);border:1px solid var(--border);cursor:pointer;transition:border-color 0.15s;}
+.ver-item:hover{border-color:var(--border-light);}
+.ver-item.cur{border-color:rgba(200,240,96,0.3);background:var(--accent-dim2);}
+.ver-dot{width:7px;height:7px;border-radius:50%;background:var(--border-light);flex-shrink:0;}
+.ver-item.cur .ver-dot{background:var(--accent);}
+.ver-trigger{font-size:11px;color:var(--text-dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ver-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dimmer);flex-shrink:0;}
+.ver-restore{font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;opacity:0;transition:opacity 0.15s;white-space:nowrap;}
+.ver-item:hover .ver-restore{opacity:1;}
+
+/* Hashtags */
+.hashtag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.hashtag{font-family:'DM Mono',monospace;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--accent-dim2);border:1px solid rgba(200,240,96,0.15);color:var(--accent);cursor:pointer;transition:all 0.15s;user-select:none;}
+.hashtag:hover{background:var(--accent-dim);}
+
+/* Misc */
+.char-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dimmer);text-align:right;margin-top:4px;}
+.char-count.over{color:var(--danger);}
+.word-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dimmer);text-align:right;margin-top:4px;}
+.status-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim);padding:5px 0;}
+.spinner{width:13px;height:13px;border:2px solid rgba(200,240,96,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block;flex-shrink:0;}
+.spin-dark{border-color:rgba(14,14,15,0.25);border-top-color:#0e0e0f;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.save-flash{font-size:11px;color:var(--accent);display:none;}
+.empty-state{text-align:center;padding:30px 16px;color:var(--text-dimmer);font-size:13px;line-height:1.9;}
+.empty-icon{font-size:22px;margin-bottom:8px;opacity:0.4;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+.fade-in{animation:fadeIn 0.18s ease;}
+.view-toggle{display:flex;gap:4px;}
+.view-tab{padding:3px 10px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-dimmer);font-size:11px;font-family:'Geist',sans-serif;cursor:pointer;transition:all 0.15s;}
+.view-tab.active{background:var(--surface2);border-color:var(--border-light);color:var(--text-dim);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="header">
+  <div class="logo">
+    <span class="logo-title">Draft Studio</span>
+    <span class="mode-badge" id="modeBadge">LinkedIn</span>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost btn-sm" onclick="exportWorkspace()">Export</button>
+    <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0;">Import<input type="file" accept=".json" onchange="importWorkspace(event)" style="display:none;"></label>
+    <button class="btn btn-ghost btn-sm" onclick="clearAll()">Clear</button>
+  </div>
+</header>
+
+<aside class="sidebar">
+
+  <!-- Sources -->
+  <div class="sec">
+    <div class="sec-hdr" onclick="toggleSec('sources')">
+      <span class="sec-title"><span class="sec-arrow open" id="sarr-sources">▶</span>Sources</span>
+      <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:11px;" onclick="event.stopPropagation();addSource()">+ Add</button>
+    </div>
+    <div class="sec-body" id="sbody-sources">
+      <div id="sourceList"></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="sec">
+    <div class="sec-hdr" onclick="toggleSec('settings')">
+      <span class="sec-title"><span class="sec-arrow open" id="sarr-settings">▶</span>Settings</span>
+    </div>
+    <div class="sec-body" id="sbody-settings">
+
+      <div>
+        <label>Mode</label>
+        <select id="modeSelect" onchange="onModeChange()">
+          <option value="linkedin">LinkedIn post</option>
+          <option value="blog">Blog post</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Model</label>
+        <select id="modelSelect" onchange="onModelChange()">
+          <option value="claude-haiku-4-5-20251001">Haiku 4.5 — fast, lighter tasks</option>
+          <option value="claude-sonnet-4-6" selected>Sonnet 4.6 — default, balanced</option>
+          <option value="claude-opus-4-6">Opus 4.6 — best quality, slower</option>
+        </select>
+      </div>
+
+      <!-- Voice (collapsed) -->
+      <div class="sec" style="border:none;padding:0;margin:0;">
+        <div class="sec-hdr" onclick="toggleSec('voice')" style="padding:2px 0;">
+          <span class="sec-title" style="font-size:9px;"><span class="sec-arrow" id="sarr-voice">▶</span>Voice &amp; tone<span class="opt">optional</span></span>
+        </div>
+        <div class="sec-body hidden" id="sbody-voice">
+          <div>
+            <label>Your voice</label>
+            <textarea id="voiceDesc" rows="3" placeholder="e.g. Analytical but accessible. Short punchy sentences. No buzzwords. Ground ideas in real outcomes."></textarea>
+          </div>
+          <div>
+            <label>Avoid<span class="opt">optional</span></label>
+            <textarea id="avoidTopics" rows="2" placeholder="e.g. Avoid hype language, generic AI takes"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="saveSettings()">Save</button>
+            <span class="save-flash" id="saveFlash">✓ Saved</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate -->
+  <div class="sec">
+    <div class="sec-hdr" onclick="toggleSec('generate')">
+      <span class="sec-title"><span class="sec-arrow open" id="sarr-generate">▶</span>Generate</span>
+    </div>
+    <div class="sec-body" id="sbody-generate">
+      <div>
+        <label>Instructions<span class="opt">optional</span></label>
+        <textarea id="postContext" rows="3" placeholder="e.g. Source 1 is my rough draft — use it as the anchor. Focus on the RCM angle, keep under 900 chars, hook-driven opener..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-full" id="generateBtn" onclick="generateDraft()">
+        <span id="generateBtnInner">Generate draft</span>
+      </button>
+      <div id="generateStatus" class="status-row" style="display:none;">
+        <span class="spinner"></span><span id="genStatusText">Generating...</span>
+      </div>
+    </div>
+  </div>
+
+</aside>
+
+<main class="main">
+
+  <!-- Draft -->
+  <div class="mpanel" id="mpanel-draft">
+    <div class="mpanel-hdr" onclick="toggleMP('draft')">
+      <span class="plabel"><span class="carrow open" id="carr-draft">▶</span>Draft</span>
+      <div class="view-toggle" id="viewToggle" style="display:none;" onclick="event.stopPropagation()">
+        <button class="view-tab active" id="vtPreview" onclick="setView('preview')">Preview</button>
+        <button class="view-tab" id="vtRaw" onclick="setView('raw')">Markdown</button>
+      </div>
+    </div>
+    <div class="mpanel-body" id="mbody-draft">
+      <div class="card">
+        <div id="draftContent" class="draft-area" contenteditable="true" data-placeholder="Start typing a rough draft, paste your own content, or leave blank and hit Generate Draft..."></div>
+        <div id="blogPreview" class="blog-preview" style="display:none;"></div>
+        <div id="rawMd" class="raw-md" style="display:none;"></div>
+        <div id="draftMeta" style="display:none;"></div>
+        <div id="draftActions" class="action-row" style="margin-top:10px;display:none;">
+          <button class="btn btn-primary btn-sm" onclick="copyDraft(this)">Copy</button>
+          <button class="btn btn-editorial btn-sm" onclick="runCheck('editorial')">Editorial check</button>
+          <button class="btn btn-fact btn-sm" onclick="runCheck('fact')">Fact check</button>
+        </div>
+      </div>
+      <!-- Regenerate feedback — appears after first generate -->
+      <div id="regenerateFeedbackPanel" style="display:none;margin-top:12px;">
+        <div class="card" style="border-color:rgba(200,240,96,0.15);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dimmer);">Feedback for next draft</span>
+            <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:11px;" onclick="clearRegenerateFeedback()">Clear</button>
+          </div>
+          <textarea id="regenerateFeedback" rows="3" placeholder="What to change in the next draft — e.g. too formal, lean into the RCM angle more, cut the last paragraph, make the hook sharper..."></textarea>
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="generateDraft()">↻ Regenerate with feedback</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hashtags (LinkedIn only) -->
+  <div class="mpanel" id="mpanel-hashtags" style="display:none;">
+    <div class="mpanel-hdr" onclick="toggleMP('hashtags')">
+      <span class="plabel"><span class="carrow open" id="carr-hashtags">▶</span>Hashtags</span>
+    </div>
+    <div class="mpanel-body" id="mbody-hashtags">
+      <div class="card">
+        <div class="hashtag-list" id="hashtagList"></div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="copyText(currentHashtags.join(' '),this,'Copy all','Copied!')">Copy all</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Version History -->
+  <div class="mpanel" id="mpanel-versions" style="display:none;">
+    <div class="mpanel-hdr" onclick="toggleMP('versions')">
+      <span class="plabel"><span class="carrow open" id="carr-versions">▶</span>Version history</span>
+    </div>
+    <div class="mpanel-body" id="mbody-versions">
+      <div class="card">
+        <div class="ver-list" id="versionList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editorial Check -->
+  <div class="mpanel" id="mpanel-editorial" style="display:none;">
+    <div class="mpanel-hdr" onclick="toggleMP('editorial')">
+      <span class="plabel"><span class="carrow open" id="carr-editorial">▶</span>Editorial check</span>
+    </div>
+    <div class="mpanel-body" id="mbody-editorial">
+      <div class="card fade-in">
+        <div id="editorialStatus" class="status-row" style="display:none;"><span class="spinner"></span><span>Checking for AI writing patterns...</span></div>
+        <div id="editorialResult"></div>
+        <div id="editorialActions" class="action-row" style="margin-top:8px;display:none;">
+          <button class="btn btn-fix btn-sm" onclick="runFix('editorial')">Fix issues</button>
+        </div>
+        <div id="editorialDiff" style="display:none;margin-top:10px;">
+          <div class="diff-lbl">Proposed changes</div>
+          <div class="diff-view" id="editorialDiffContent"></div>
+          <div class="action-row" style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="acceptFix('editorial')">Accept</button>
+            <button class="btn btn-danger btn-sm" onclick="revertFix('editorial')">Revert</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fact Check -->
+  <div class="mpanel" id="mpanel-fact" style="display:none;">
+    <div class="mpanel-hdr" onclick="toggleMP('fact')">
+      <span class="plabel"><span class="carrow open" id="carr-fact">▶</span>Fact check</span>
+    </div>
+    <div class="mpanel-body" id="mbody-fact">
+      <div class="card fade-in">
+        <div id="factStatus" class="status-row" style="display:none;"><span class="spinner"></span><span>Checking claims against sources...</span></div>
+        <div id="factResult"></div>
+        <div id="factActions" class="action-row" style="margin-top:8px;display:none;">
+          <button class="btn btn-fix btn-sm" onclick="runFix('fact')">Fix issues</button>
+        </div>
+        <div id="factDiff" style="display:none;margin-top:10px;">
+          <div class="diff-lbl">Proposed changes</div>
+          <div class="diff-view" id="factDiffContent"></div>
+          <div class="action-row" style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="acceptFix('fact')">Accept</button>
+            <button class="btn btn-danger btn-sm" onclick="revertFix('fact')">Revert</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+let sources = [];
+let currentHashtags = [];
+let versionHistory = [];
+let currentVersionIdx = -1;
+let currentMode = 'linkedin'; // 'linkedin' | 'blog'
+let currentView = 'preview';  // blog: 'preview' | 'raw'; linkedin: always 'edit'
+let currentMd = '';           // raw markdown for blog mode
+let settings = { voice: '', avoid: '', model: 'claude-sonnet-4-6' };
+const checkState = {
+  editorial: { feedback: '', fixedDraft: '', originalDraft: '' },
+  fact:      { feedback: '', fixedDraft: '', originalDraft: '' }
+};
+
+// ─── Clipboard ─────────────────────────────────────────────────────────────
+function copyText(text, btn, def, ok) {
+  const fb = () => {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); flashBtn(btn, def, ok); } catch(e){}
+    document.body.removeChild(t);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(() => flashBtn(btn, def, ok)).catch(fb);
+  else fb();
+}
+function flashBtn(btn, def, ok) {
+  if (!btn) return;
+  btn.textContent = ok;
+  setTimeout(() => btn.textContent = def, 1500);
+}
+function copyDraft(btn) {
+  const text = currentMode === 'blog' ? currentMd : getDraft();
+  copyText(text, btn, 'Copy', 'Copied!');
+}
+
+// ─── Mode ──────────────────────────────────────────────────────────────────
+function onModelChange() {
+  settings.model = document.getElementById('modelSelect').value;
+  // Persist immediately — no need to hit Save for model choice
+  window.storage.set('ds-settings-v5', JSON.stringify(settings)).catch(()=>{});
+}
+
+function onModeChange() {
+  currentMode = document.getElementById('modeSelect').value;
+  document.getElementById('modeBadge').textContent = currentMode === 'blog' ? 'Blog' : 'LinkedIn';
+  // Reset draft display
+  const dc = document.getElementById('draftContent');
+  dc.innerHTML = '';
+  dc.contentEditable = 'true'; dc.style.display = 'block';
+  document.getElementById('blogPreview').style.display = 'none';
+  document.getElementById('rawMd').style.display = 'none';
+  document.getElementById('viewToggle').style.display = 'none';
+  document.getElementById('draftMeta').style.display = 'none';
+  document.getElementById('draftActions').style.display = 'none';
+  document.getElementById('mpanel-hashtags').style.display = 'none';
+  currentMd = '';
+}
+
+// ─── Blog view toggle ──────────────────────────────────────────────────────
+function setView(v) {
+  currentView = v;
+  document.getElementById('vtPreview').classList.toggle('active', v === 'preview');
+  document.getElementById('vtRaw').classList.toggle('active', v === 'raw');
+  document.getElementById('blogPreview').style.display = v === 'preview' ? 'block' : 'none';
+  document.getElementById('rawMd').style.display = v === 'raw' ? 'block' : 'none';
+}
+
+function renderBlogPreview(md) {
+  // Simple markdown → HTML renderer
+  let html = escapeHtml(md);
+  // Code blocks
+  html = html.replace(/```[\w]*\n([\s\S]*?)```/g, (_, c) => '<pre><code>' + c + '</code></pre>');
+  // Headings
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  // Bold / italic
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // Links
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  // Blockquotes
+  html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+  // Unordered lists
+  html = html.replace(/(^- .+\n?)+/gm, m => '<ul>' + m.replace(/^- (.+)$/gm, '<li>$1</li>') + '</ul>');
+  // Ordered lists
+  html = html.replace(/(^\d+\. .+\n?)+/gm, m => '<ol>' + m.replace(/^\d+\. (.+)$/gm, '<li>$1</li>') + '</ol>');
+  // Horizontal rule
+  html = html.replace(/^---$/gm, '<hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">');
+  // Paragraphs — wrap non-tagged lines
+  html = html.split('\n\n').map(block => {
+    block = block.trim();
+    if (!block) return '';
+    if (/^<(h[1-3]|ul|ol|pre|hr|blockquote)/.test(block)) return block;
+    return '<p>' + block.replace(/\n/g, '<br>') + '</p>';
+  }).join('\n');
+  document.getElementById('blogPreview').innerHTML = html;
+}
+
+// ─── Collapsible ───────────────────────────────────────────────────────────
+function toggleSec(id) {
+  const b = document.getElementById('sbody-' + id);
+  const a = document.getElementById('sarr-' + id);
+  if (!b) return;
+  b.classList.toggle('hidden');
+  if (a) a.classList.toggle('open', !b.classList.contains('hidden'));
+}
+function toggleMP(id) {
+  const b = document.getElementById('mbody-' + id);
+  const a = document.getElementById('carr-' + id);
+  if (!b) return;
+  b.classList.toggle('hidden');
+  if (a) a.classList.toggle('open', !b.classList.contains('hidden'));
+}
+function showMP(id, expand) {
+  const p = document.getElementById('mpanel-' + id);
+  const b = document.getElementById('mbody-' + id);
+  const a = document.getElementById('carr-' + id);
+  if (p) p.style.display = 'block';
+  if (expand && b) { b.classList.remove('hidden'); if (a) a.classList.add('open'); }
+}
+function collapseMP(id) {
+  const b = document.getElementById('mbody-' + id);
+  const a = document.getElementById('carr-' + id);
+  if (b) b.classList.add('hidden');
+  if (a) a.classList.remove('open');
+}
+
+// ─── Storage ───────────────────────────────────────────────────────────────
+async function loadSettings() {
+  try {
+    const r = await window.storage.get('ds-settings-v5');
+    if (r) { const s = JSON.parse(r.value); settings = {...settings, ...s}; applySettings(); }
+  } catch(e) {}
+}
+async function saveSettings() {
+  settings.voice = document.getElementById('voiceDesc').value;
+  settings.avoid = document.getElementById('avoidTopics').value;
+  settings.model = document.getElementById('modelSelect').value;
+  try {
+    await window.storage.set('ds-settings-v5', JSON.stringify(settings));
+    const el = document.getElementById('saveFlash'); el.style.display = 'inline';
+    setTimeout(() => el.style.display = 'none', 2000);
+  } catch(e) {}
+}
+function applySettings() {
+  document.getElementById('voiceDesc').value = settings.voice || '';
+  document.getElementById('avoidTopics').value = settings.avoid || '';
+  if (settings.model) document.getElementById('modelSelect').value = settings.model;
+}
+async function autoSave() {
+  try { await window.storage.set('ds-workspace-v5', JSON.stringify(buildWorkspace())); } catch(e) {}
+}
+async function loadWorkspace() {
+  try {
+    const r = await window.storage.get('ds-workspace-v5');
+    if (r) restoreWorkspace(JSON.parse(r.value));
+  } catch(e) {}
+}
+
+// ─── Workspace ─────────────────────────────────────────────────────────────
+function buildWorkspace() {
+  return {
+    version: 5, timestamp: new Date().toISOString(),
+    mode: currentMode, sources, settings,
+    draft: currentMode === 'blog' ? currentMd : getDraft(),
+    hashtags: currentHashtags, versionHistory, currentVersionIdx,
+    postContext: document.getElementById('postContext').value,
+    regenFeedback: document.getElementById('regenerateFeedback').value
+  };
+}
+function restoreWorkspace(ws) {
+  if (!ws) return;
+  sources = ws.sources || [];
+  settings = {...settings, ...(ws.settings || {})};
+  currentHashtags = ws.hashtags || [];
+  versionHistory = ws.versionHistory || [];
+  currentVersionIdx = ws.currentVersionIdx ?? -1;
+  currentMode = ws.mode || 'linkedin';
+  document.getElementById('modeSelect').value = currentMode;
+  document.getElementById('modeBadge').textContent = currentMode === 'blog' ? 'Blog' : 'LinkedIn';
+  applySettings(); renderSources();
+  if (ws.postContext) document.getElementById('postContext').value = ws.postContext;
+  if (ws.regenFeedback) document.getElementById('regenerateFeedback').value = ws.regenFeedback;
+  if (ws.draft && ws.draft.trim()) {
+    if (currentMode === 'blog') {
+      currentMd = ws.draft;
+      document.getElementById('draftContent').style.display = 'none';
+      document.getElementById('viewToggle').style.display = 'flex';
+      renderBlogPreview(currentMd);
+      document.getElementById('blogPreview').style.display = 'block';
+      document.getElementById('rawMd').textContent = currentMd;
+      currentView = 'preview';
+    } else {
+      const el = document.getElementById('draftContent');
+      el.textContent = ws.draft;
+      updateMeta(ws.draft);
+    }
+    document.getElementById('draftActions').style.display = 'flex';
+    document.getElementById('regenerateFeedbackPanel').style.display = 'block';
+  }
+  if (currentHashtags.length) renderHashtags();
+  if (versionHistory.length) { showMP('versions', false); renderVersionHistory(); }
+}
+function exportWorkspace() {
+  const json = JSON.stringify(buildWorkspace(), null, 2);
+  // Artifact sandbox blocks createObjectURL downloads — use copy fallback with modal
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dimmer);">Export workspace JSON</span>
+      <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;color:var(--text-dimmer);cursor:pointer;font-size:16px;line-height:1;">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);">Copy the JSON below and save it as a .json file to reimport later.</div>
+    <textarea readonly rows="10" style="font-family:'DM Mono',monospace;font-size:11px;resize:vertical;" onclick="this.select()">${json.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+    <button class="btn btn-primary btn-sm" onclick="copyText(${JSON.stringify(json)}, this, 'Copy JSON', 'Copied!')">Copy JSON</button>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+function importWorkspace(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try { const ws = JSON.parse(e.target.result); if (!ws.version) throw new Error('Invalid'); restoreWorkspace(ws); }
+    catch(err) { alert('Could not import: ' + err.message); }
+  };
+  reader.readAsText(file); event.target.value = '';
+}
+
+// ─── Sources ───────────────────────────────────────────────────────────────
+function addSource() {
+  sources.push({ text:'', url:'', includeUrl:true, collapsed:false });
+  renderSources();
+  setTimeout(() => { const ta = document.querySelectorAll('.src-body textarea'); if (ta.length) ta[ta.length-1].focus(); }, 50);
+}
+function removeSource(i) { sources.splice(i, 1); renderSources(); }
+function toggleSrc(i) { sources[i].collapsed = !sources[i].collapsed; renderSources(); }
+function updSrc(i, f, v) { sources[i][f] = v; }
+function updSrcInclude(i, v) { sources[i].includeUrl = v; }
+function handleUpload(i, ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { sources[i].text = e.target.result; renderSources(); };
+  r.readAsText(f); ev.target.value = '';
+}
+function srcPreview(s) {
+  if (s.url) return s.url.replace(/^https?:\/\//, '').split('/')[0];
+  if (s.text) return s.text.trim().slice(0,42) + (s.text.length > 42 ? '…' : '');
+  return 'Empty';
+}
+function renderSources() {
+  const el = document.getElementById('sourceList');
+  if (!sources.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text-dimmer);text-align:center;padding:4px 0;">No sources yet.</div>'; return; }
+  el.innerHTML = sources.map((s,i) => `
+    <div class="src-card">
+      <div class="src-hdr" onclick="toggleSrc(${i})">
+        <span class="src-title"><span style="color:var(--accent);font-weight:500;">#${i+1}</span>${s.text||s.url?' · '+escapeHtml(srcPreview(s)):''}</span>
+        <div class="src-actions">
+          <label class="icon-btn" title="Upload text file" onclick="event.stopPropagation()">📄<input type="file" accept=".txt,.md,.html,.csv" onchange="handleUpload(${i},event)" style="display:none;"></label>
+          <button class="icon-btn del" onclick="event.stopPropagation();removeSource(${i})" title="Remove">✕</button>
+        </div>
+      </div>
+      <div class="src-body${s.collapsed?' hidden':''}">
+        <textarea rows="4" placeholder="Paste article text, excerpts, or notes..." oninput="updSrc(${i},'text',this.value)">${escapeHtml(s.text)}</textarea>
+        <input type="text" placeholder="Source URL (optional)" value="${escapeHtml(s.url)}" oninput="updSrc(${i},'url',this.value)"/>
+        <label class="cb-row">
+          <input type="checkbox" ${s.includeUrl?'checked':''} onchange="updSrcInclude(${i},this.checked)"/>
+          <span>Include link in post</span>
+        </label>
+      </div>
+    </div>`).join('');
+}
+
+// ─── Versions ──────────────────────────────────────────────────────────────
+function addVersion(text, trigger) {
+  if (versionHistory.length && versionHistory[versionHistory.length-1].text === text) return;
+  versionHistory.push({ text, trigger, timestamp: new Date().toISOString() });
+  currentVersionIdx = versionHistory.length - 1;
+  showMP('versions', false); renderVersionHistory();
+}
+function renderVersionHistory() {
+  const el = document.getElementById('versionList');
+  if (!versionHistory.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text-dimmer);">No versions yet.</div>'; return; }
+  el.innerHTML = [...versionHistory].reverse().map((v,ri) => {
+    const i = versionHistory.length-1-ri, isCur = i===currentVersionIdx;
+    const t = new Date(v.timestamp);
+    const ts = t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    return `<div class="ver-item${isCur?' cur':''}" onclick="restoreVersion(${i})">
+      <div class="ver-dot"></div>
+      <span class="ver-trigger">${escapeHtml(v.trigger)}</span>
+      <span class="ver-time">${ts}</span>
+      ${!isCur?`<button class="ver-restore" onclick="event.stopPropagation();restoreVersion(${i})">Restore</button>`:''}
+    </div>`;
+  }).join('');
+}
+function restoreVersion(i) {
+  const v = versionHistory[i]; if (!v) return;
+  if (currentMode === 'blog') {
+    currentMd = v.text;
+    renderBlogPreview(currentMd);
+    document.getElementById('rawMd').textContent = currentMd;
+  } else {
+    setDraft(v.text);
+  }
+  currentVersionIdx = i; renderVersionHistory(); autoSave();
+}
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function getDraft() { return document.getElementById('draftContent').textContent.trim(); }
+function setDraft(text) { const el = document.getElementById('draftContent'); el.textContent = text; updateMeta(text); }
+function updateMeta(text) {
+  if (currentMode === 'linkedin') {
+    const len = text.length, el = document.getElementById('draftMeta');
+    el.className = 'char-count' + (len>3000?' over':'');
+    el.textContent = len.toLocaleString() + ' / 3,000 chars';
+    el.style.display = 'block';
+  } else {
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    const el = document.getElementById('draftMeta');
+    el.className = 'word-count';
+    el.textContent = words.toLocaleString() + ' words';
+    el.style.display = 'block';
+  }
+}
+
+// ─── Claude API ────────────────────────────────────────────────────────────
+async function callClaude(system, user) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ model: settings.model, max_tokens:2000, system, messages:[{role:"user",content:user}] })
+  });
+  if (!res.ok) throw new Error('API error ' + res.status);
+  const data = await res.json();
+  return data.content.map(b => b.text||'').join('');
+}
+
+// ─── Generate ──────────────────────────────────────────────────────────────
+async function generateDraft() {
+  const filled = sources.filter(s => s.text.trim());
+  if (!filled.length) { alert('Add at least one source with pasted text.'); return; }
+
+  const btn = document.getElementById('generateBtn');
+  const inner = document.getElementById('generateBtnInner');
+  const status = document.getElementById('generateStatus');
+  btn.disabled = true;
+  inner.innerHTML = '<span class="spinner spin-dark"></span> Generating...';
+  status.style.display = 'flex';
+
+  // Reset draft area
+  const dc = document.getElementById('draftContent');
+  if (currentMode === 'blog') {
+    dc.style.display = 'none';
+    document.getElementById('blogPreview').style.display = 'none';
+    document.getElementById('rawMd').style.display = 'none';
+  } else {
+    dc.innerHTML = '';
+    dc.contentEditable = 'true'; dc.style.display = 'block';
+  }
+  document.getElementById('draftActions').style.display = 'none';
+  document.getElementById('mpanel-hashtags').style.display = 'none';
+  document.getElementById('draftMeta').style.display = 'none';
+  document.getElementById('viewToggle').style.display = 'none';
+  collapseMP('editorial'); collapseMP('fact');
+
+  try {
+    const voice = settings.voice.trim(), avoid = settings.avoid.trim();
+    const postContext = document.getElementById('postContext').value.trim();
+    const regenFeedback = document.getElementById('regenerateFeedback').value.trim();
+    const sourceContext = filled.map((s,i) => {
+      let b = `--- Source ${i+1} ---\n${s.text.trim()}`;
+      if (s.url.trim()) b += '\nURL: ' + s.url.trim();
+      return b;
+    }).join('\n\n');
+    const urlsToInclude = filled.filter(s => s.url.trim() && s.includeUrl).map(s => s.url.trim());
+
+    let system, userMsg;
+
+    if (currentMode === 'linkedin') {
+      const linkInstruction = urlsToInclude.length
+        ? 'Include these source URLs at the end of the post (each on its own line): ' + urlsToInclude.join(', ')
+        : 'Do not include any URLs in the post body.';
+
+      system = `You are a ghostwriter for a senior AI & healthcare tech founder on LinkedIn. Write posts that feel human, specific, and earned.
+${voice ? '\nVOICE: ' + voice : ''}${avoid ? '\nAVOID: ' + avoid : ''}
+
+BANNED PHRASES & PATTERNS:
+- Em dashes. Use commas, parentheses, or colons instead.
+- "Not only… but also…" and "It's not X, it's Y" constructions
+- Trailing present participles with vague significance: "emphasizing the importance of", "reflecting the continued relevance of"
+- Grandiose filler: "stands as a testament", "plays a vital role", "a pivotal moment", "game-changing", "revolutionary", "transformative", "landmark"
+- Weasel phrases: "many experts believe", "some argue", "it has been noted"
+- Summary openers: "In summary", "In conclusion", "In today's rapidly evolving", "It's worth noting"
+- Uniform sentence length. Bold text. Bullet points.
+
+STRUCTURAL AI TELLS TO AVOID:
+- Over-crafted arc: setup → examples → reflection → philosophical close. Break it.
+- Contrarian pivot: setting up a false expectation just to invert it cleanly.
+- Cinematic reconstructions: imagined dramatic moments that feel written, not lived.
+- Rhetorical triplets at the end (short three-beat closings).
+- Over-resolved endings: leave things slightly open sometimes.
+- Over-explaining "so what": trust the reader to make the connection.
+- Too-neat symmetrical contrasts.
+
+WHAT GOOD LOOKS LIKE:
+- Specific details carry the argument. Every general claim should have a specific behind it.
+- Take a real stance. Have an opinion.
+- Vary sentence length. Not every paragraph needs to land a clean point.
+- Real posts sometimes meander or trail. That is fine.
+
+GROUNDING RULE: Every factual claim, statistic, or specific detail MUST come directly from the provided sources. Do not invent or supplement from training data. Be general rather than hallucinate.
+
+${linkInstruction}
+Max 3000 characters. No hashtags in the body.
+After the post write on a NEW LINE: HASHTAGS: followed by 5-8 hashtags.`;
+
+      const currentDraft = getDraft();
+      const srcIndex = filled.map((s,i) => `Source ${i+1}: ${s.url ? s.url : '(no URL)'} — ${s.text.trim().slice(0,60)}...`).join('\n');
+      userMsg = `Write a LinkedIn post based on these sources:\n\nSOURCE INDEX (use these numbers when the instructions reference a source):\n${srcIndex}\n\n${sourceContext}${postContext ? '\n\nInstructions: ' + postContext : ''}${currentDraft && !regenFeedback ? '\n\nExisting draft to refine (treat as a starting point, not a final version):\n' + currentDraft : ''}${currentDraft && regenFeedback ? '\n\nCurrent draft:\n' + currentDraft : ''}${regenFeedback ? '\n\nFeedback to address in this version: ' + regenFeedback : ''}\n\nReturn the post then HASHTAGS: on a new line.`;
+
+    } else {
+      // Blog mode
+      const linkInstruction = urlsToInclude.length
+        ? `When referencing source material, embed hyperlinks using Markdown syntax [anchor text](url). Available URLs: ${urlsToInclude.join(', ')}`
+        : 'Do not include raw URLs in the post.';
+
+      system = `You are a ghostwriter for a senior AI & healthcare tech founder writing for their WordPress blog. Write in Markdown. The output will be imported directly into WordPress.
+${voice ? '\nVOICE: ' + voice : ''}${avoid ? '\nAVOID: ' + avoid : ''}
+
+MARKDOWN FORMATTING:
+- Use # for the post title, ## for section headings, ### for sub-headings if needed
+- Use **bold** sparingly for genuinely important terms, not for decoration
+- Use [anchor text](url) for embedded links
+- Use > blockquotes for direct quotes from sources
+- Regular paragraphs for body text — no bullets unless the content is genuinely list-like
+- Horizontal rule (---) between major sections only if needed
+
+ANTI-AI WRITING RULES:
+- No grandiose filler: "game-changing", "revolutionary", "transformative", "pivotal", "landmark"
+- No weasel attributions: "experts believe", "some argue", "it has been noted"
+- No over-resolved endings that wrap everything up too neatly
+- No over-explaining "so what" — trust the reader
+- No rhetorical triplets or cinematic reconstructions
+- Vary paragraph length. Not every section needs the same cadence.
+- Tone should be consistent throughout — same voice in intro as in conclusion
+
+STRUCTURE:
+- Clear title that is specific, not generic
+- Strong opening that earns the reader's attention without clickbait
+- Body that builds logically but not too mechanically
+- Ending that feels earned, not formulaic
+
+GROUNDING RULE: Every factual claim, statistic, or specific detail MUST come directly from the provided sources. Do not invent or supplement from training data.
+
+${linkInstruction}`;
+
+      const currentBlogDraft = currentMd;
+      const srcIndexBlog = filled.map((s,i) => `Source ${i+1}: ${s.url ? s.url : '(no URL)'} — ${s.text.trim().slice(0,60)}...`).join('\n');
+      userMsg = `Write a blog post in Markdown based on these sources:\n\nSOURCE INDEX (use these numbers when the instructions reference a source):\n${srcIndexBlog}\n\n${sourceContext}${postContext ? '\n\nInstructions: ' + postContext : ''}${currentBlogDraft && !regenFeedback ? '\n\nExisting draft to refine (treat as a starting point, not a final version):\n' + currentBlogDraft : ''}${currentBlogDraft && regenFeedback ? '\n\nCurrent draft:\n' + currentBlogDraft : ''}${regenFeedback ? '\n\nFeedback to address in this version: ' + regenFeedback : ''}`;
+    }
+
+    const result = await callClaude(system, userMsg);
+
+    if (currentMode === 'linkedin') {
+      const hashtagMatch = result.match(/HASHTAGS:\s*(.+?)$/ms);
+      let postText = result.trim();
+      let hashtags = [];
+      if (hashtagMatch) {
+        postText = result.slice(0, hashtagMatch.index).trim();
+        hashtags = hashtagMatch[1].trim().split(/\s+/).filter(h => h.startsWith('#'));
+      }
+      currentHashtags = hashtags;
+      dc.textContent = postText; dc.style.display = 'block';
+      updateMeta(postText);
+      addVersion(postText, 'Generated');
+      if (hashtags.length) renderHashtags();
+    } else {
+      currentMd = result.trim();
+      dc.style.display = 'none';
+      document.getElementById('viewToggle').style.display = 'flex';
+      renderBlogPreview(currentMd);
+      document.getElementById('blogPreview').style.display = 'block';
+      document.getElementById('rawMd').textContent = currentMd;
+      currentView = 'preview';
+      document.getElementById('vtPreview').classList.add('active');
+      document.getElementById('vtRaw').classList.remove('active');
+      updateMeta(currentMd);
+      addVersion(currentMd, 'Generated');
+    }
+
+    document.getElementById('draftActions').style.display = 'flex';
+    document.getElementById('regenerateFeedbackPanel').style.display = 'block';
+    await autoSave();
+
+  } catch(e) {
+    dc.innerHTML = '<div style="color:var(--danger);font-size:13px;">Error: ' + escapeHtml(e.message) + '</div>';
+    dc.style.display = 'block';
+  } finally {
+    btn.disabled = false; inner.textContent = 'Generate draft'; status.style.display = 'none';
+  }
+}
+
+// ─── Hashtags ──────────────────────────────────────────────────────────────
+function renderHashtags() {
+  document.getElementById('hashtagList').innerHTML = currentHashtags.map(h =>
+    `<span class="hashtag" onclick="copyText('${escapeHtml(h)}',this,'${escapeHtml(h)}','✓')">${escapeHtml(h)}</span>`
+  ).join('');
+  showMP('hashtags', true);
+}
+
+// ─── Check ─────────────────────────────────────────────────────────────────
+async function runCheck(type) {
+  const draft = currentMode === 'blog' ? currentMd : getDraft();
+  if (draft.length < 20) return;
+  const isEd = type === 'editorial';
+
+  if (!isEd && !sources.filter(s => s.text.trim()).length) { alert('No source text to check against.'); return; }
+
+  const panelId = isEd ? 'editorial' : 'fact';
+  showMP(panelId, true);
+  document.getElementById(panelId + 'Status').style.display = 'flex';
+  document.getElementById(panelId + 'Result').innerHTML = '';
+  document.getElementById(panelId + 'Actions').style.display = 'none';
+  document.getElementById(panelId + 'Diff').style.display = 'none';
+
+  try {
+    let result;
+    if (isEd) {
+      const isBlog = currentMode === 'blog';
+      result = await callClaude(
+        `You are a senior editor reviewing a ${isBlog ? 'blog post' : 'LinkedIn post'} for AI writing patterns. Be consistent and calibrated — judge holistically, not by hunting individual infractions. Minor stylistic choices should not dramatically shift your score.
+
+IMPORTANT: Start your response with "CLEAN" or "ISSUES" on line 1, blank line, then feedback.
+End with: HUMAN SCORE: X/5 — one sentence reason. (1=obviously AI, 5=convincingly human). Half-points allowed.
+
+LEVEL 1 — PHRASE-LEVEL TELLS (quote exact phrase, explain, suggest fix):
+- Em dashes where a comma/parenthesis/colon belongs
+- Contrarian pivot structures
+- Trailing present participles with vague significance
+- Grandiose filler: pivotal, transformative, landmark, game-changing, stands as a testament
+- Weasel attributions without named source: experts believe, some argue, it has been noted
+- Summary openers/closers: In conclusion, Overall, In today's rapidly evolving
+
+LEVEL 2 — STRUCTURAL/TONAL TELLS (describe pattern, quote section):
+- Over-crafted arc: too-neat progression through setup, examples, reflection, philosophical close
+- Cinematic reconstructions: imagined dramatic moments that feel written, not lived
+- Rhetorical triplets at the end
+- Too-neat symmetrical packaging
+- Over-resolved ending
+- Over-explanation of "so what"
+- Every paragraph doing its job perfectly${isBlog ? `
+
+BLOG-SPECIFIC CHECKS:
+- Tone consistency: does the voice shift between sections?
+- Structure & flow: does the intro earn attention? Does the body build logically without being mechanical? Does the ending feel earned?
+- SEO basics: is the title specific and descriptive (not generic)? Do headings reflect actual section content? Are key terms used naturally without stuffing?
+- Heading hierarchy: is H1/H2/H3 used correctly and consistently?` : ''}
+
+CALIBRATION: Rich specifics and loose structure can compensate for minor AI-ish phrasing. Score holistically.
+Plain text only. No bullet symbols. No markdown headers.`,
+        `Review this ${isBlog ? 'blog post (Markdown)' : 'LinkedIn post'}:\n\n${draft}`
+      );
+    } else {
+      const srcCtx = sources.filter(s => s.text.trim()).map((s,i) => {
+        let b = `--- Source ${i+1} ---\n${s.text.trim()}`;
+        if (s.url.trim()) b += '\nURL: ' + s.url.trim();
+        return b;
+      }).join('\n\n');
+
+      result = await callClaude(
+        `You are a fact-checker reviewing a post against provided source material AND your general knowledge.
+
+IMPORTANT: Start with "CLEAN" or "ISSUES" on line 1, blank line, then your findings.
+
+Organise your findings into two clearly labelled sections:
+
+SOURCE-VERIFIED CLAIMS — claims you can directly verify against the provided sources. Flag: contradictions, inaccurate statistics, misrepresentations, exaggerations.
+
+KNOWLEDGE-BASE FLAGS — claims not covered by the sources that you can assess from general knowledge. Clearly label each as "Unverified (knowledge-base)" and note your confidence. Do NOT invent corrections — flag for the author to verify. If you are uncertain, say so explicitly rather than guessing.
+
+Note separately: claims from the author's own experience cannot be verified here.
+Quote specific claim and source text when flagging source issues.
+Plain text only. No bullet symbols. No markdown headers.`,
+        `Post:\n\n${draft}\n\n---\n\nSources:\n\n${srcCtx}`
+      );
+    }
+
+    checkState[type].feedback = result;
+    document.getElementById(panelId + 'Status').style.display = 'none';
+
+    const isClean = result.trimStart().toUpperCase().startsWith('CLEAN');
+    let display = result.replace(/^(CLEAN|ISSUES)\s*\n*/i, '').trim();
+
+    let scoreHtml = '';
+    if (isEd) {
+      const m = display.match(/HUMAN SCORE:\s*(\d(?:\.\d)?)\s*\/\s*5\s*[—\-–]\s*(.+?)$/m);
+      if (m) {
+        const score = parseFloat(m[1]), reason = m[2].trim();
+        display = display.replace(/HUMAN SCORE:.+$/m, '').trim();
+        const color = score <= 2 ? 'var(--danger)' : score < 4 ? 'var(--warning)' : 'var(--green)';
+        scoreHtml = `<div class="score-badge"><span class="score-num" style="color:${color}">${score}/5</span><div class="score-meta"><span class="score-lbl">Human feel</span>${escapeHtml(reason)}</div></div>`;
+      }
+    }
+
+    const cls = isClean ? 'result-clean' : (isEd ? 'result-editorial' : 'result-fact');
+    document.getElementById(panelId + 'Result').innerHTML = scoreHtml + `<div class="check-result ${cls}">${escapeHtml(display)}</div>`;
+    if (!isClean) document.getElementById(panelId + 'Actions').style.display = 'flex';
+    await autoSave();
+
+  } catch(e) {
+    document.getElementById(panelId + 'Status').style.display = 'none';
+    document.getElementById(panelId + 'Result').innerHTML = `<div style="color:var(--danger);font-size:13px;">Error: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+// ─── Fix ───────────────────────────────────────────────────────────────────
+async function runFix(type) {
+  const draft = currentMode === 'blog' ? currentMd : getDraft();
+  const feedback = checkState[type].feedback;
+  const isEd = type === 'editorial';
+  const panelId = isEd ? 'editorial' : 'fact';
+
+  document.getElementById(panelId + 'Actions').style.display = 'none';
+  document.getElementById(panelId + 'Diff').style.display = 'none';
+  document.getElementById(panelId + 'Status').style.display = 'flex';
+  document.getElementById(panelId + 'Status').querySelector('span:last-child').textContent =
+    isEd ? 'Rewriting to fix patterns...' : 'Correcting facts...';
+
+  try {
+    let fixed;
+    if (isEd) {
+      fixed = await callClaude(
+        `You are editing a post to fix AI writing pattern issues flagged by an editorial reviewer. Fix ONLY the flagged issues. Preserve voice, meaning, structure, and all specific details. Do not add new content.${currentMode === 'blog' ? ' Preserve all Markdown formatting.' : ''} Return ONLY the fixed post, no explanation.`,
+        `Original:\n\n${draft}\n\n---\n\nIssues:\n\n${feedback}\n\n---\n\nReturn only the fixed post.`
+      );
+    } else {
+      const srcCtx = sources.filter(s => s.text.trim()).map((s,i) => {
+        let b = `--- Source ${i+1} ---\n${s.text.trim()}`;
+        if (s.url.trim()) b += '\nURL: ' + s.url.trim();
+        return b;
+      }).join('\n\n');
+      fixed = await callClaude(
+        `You are correcting factual errors in a post. Fix ONLY the specific flagged factual claims. For source-verified issues: pull the correct wording directly from the sources provided — do not invent corrections. For knowledge-base flags: the author must verify these themselves, so soften or qualify the claim rather than replacing it with potentially wrong information. Preserve all other wording exactly.${currentMode === 'blog' ? ' Preserve all Markdown formatting.' : ''} Return ONLY the corrected post, no explanation.`,
+        `Original:\n\n${draft}\n\nFact-checker feedback:\n\n${feedback}\n\nSources:\n\n${srcCtx}\n\nReturn only the corrected post.`
+      );
+    }
+
+    fixed = fixed.trim();
+    checkState[type].originalDraft = draft;
+    checkState[type].fixedDraft = fixed;
+    document.getElementById(panelId + 'Status').style.display = 'none';
+
+    // Diff — fallback to summary for large rewrites
+    const diffHtml = buildDiff(draft, fixed);
+    document.getElementById(panelId + 'DiffContent').innerHTML = diffHtml;
+    document.getElementById(panelId + 'Diff').style.display = 'block';
+
+  } catch(e) {
+    document.getElementById(panelId + 'Status').style.display = 'none';
+    document.getElementById(panelId + 'Actions').style.display = 'flex';
+    alert('Fix error: ' + e.message);
+  }
+}
+
+function acceptFix(type) {
+  const fixed = checkState[type].fixedDraft;
+  const isEd = type === 'editorial';
+  const panelId = isEd ? 'editorial' : 'fact';
+  if (currentMode === 'blog') {
+    currentMd = fixed;
+    renderBlogPreview(currentMd);
+    document.getElementById('rawMd').textContent = currentMd;
+    updateMeta(currentMd);
+  } else {
+    setDraft(fixed);
+  }
+  addVersion(fixed, (isEd ? 'Editorial' : 'Fact') + ' fix');
+  document.getElementById(panelId + 'Diff').style.display = 'none';
+  document.getElementById(panelId + 'Result').innerHTML = '<div style="font-size:12px;color:var(--text-dim);padding:6px 0;">Draft updated. Run check again to verify.</div>';
+  document.getElementById(panelId + 'Actions').style.display = 'none';
+  autoSave();
+}
+function revertFix(type) {
+  const panelId = type === 'editorial' ? 'editorial' : 'fact';
+  document.getElementById(panelId + 'Diff').style.display = 'none';
+  document.getElementById(panelId + 'Actions').style.display = 'flex';
+}
+
+// ─── Diff ──────────────────────────────────────────────────────────────────
+function buildDiff(oldText, newText) {
+  const ow = tokenize(oldText), nw = tokenize(newText);
+  // If change is very large, show a simple summary instead
+  const changeRatio = Math.abs(ow.length - nw.length) / Math.max(ow.length, 1);
+  if (ow.length > 800 || changeRatio > 0.4) {
+    return '<em style="color:var(--text-dimmer);font-size:12px;">Large rewrite — accept to see updated draft, or revert to keep original.</em>';
+  }
+  const lcs = computeLCS(ow, nw);
+  let out = '', oi = 0, ni = 0, li = 0;
+  while (oi < ow.length || ni < nw.length) {
+    if (li < lcs.length && oi < ow.length && ni < nw.length && ow[oi]===lcs[li] && nw[ni]===lcs[li]) {
+      out += escapeHtml(ow[oi]); oi++; ni++; li++;
+    } else {
+      let del='', add='';
+      while (oi < ow.length && (li>=lcs.length||ow[oi]!==lcs[li])) del += ow[oi++];
+      while (ni < nw.length && (li>=lcs.length||nw[ni]!==lcs[li])) add += nw[ni++];
+      if (del) out += '<span class="diff-del">'+escapeHtml(del.trim())+'</span>';
+      if (del&&add) out += ' ';
+      if (add) out += '<span class="diff-add">'+escapeHtml(add.trim())+'</span>';
+      if (del||add) out += ' ';
+    }
+  }
+  return out;
+}
+function tokenize(t) { return t.match(/\S+|\s+/g)||[]; }
+function computeLCS(a,b) {
+  const A=a.slice(0,600),B=b.slice(0,600),m=A.length,n=B.length;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    dp[i][j]=A[i-1]===B[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  const lcs=[]; let i=m,j=n;
+  while(i>0&&j>0){if(A[i-1]===B[j-1]){lcs.unshift(A[i-1]);i--;j--;}else if(dp[i-1][j]>dp[i][j-1])i--;else j--;}
+  return lcs;
+}
+
+// ─── Regenerate feedback ───────────────────────────────────────────────────
+function clearRegenerateFeedback() {
+  document.getElementById('regenerateFeedback').value = '';
+}
+
+// ─── Clear ─────────────────────────────────────────────────────────────────
+function clearAll() {
+  if (!confirm('Clear everything?')) return;
+  sources=[]; currentHashtags=[]; versionHistory=[]; currentVersionIdx=-1; currentMd='';
+  checkState.editorial={feedback:'',fixedDraft:'',originalDraft:''};
+  checkState.fact={feedback:'',fixedDraft:'',originalDraft:''};
+  renderSources();
+  const dc=document.getElementById('draftContent');
+  dc.innerHTML='';
+  dc.contentEditable='true'; dc.style.display='block';
+  document.getElementById('blogPreview').style.display='none';
+  document.getElementById('rawMd').style.display='none';
+  document.getElementById('viewToggle').style.display='none';
+  document.getElementById('draftActions').style.display='none';
+  document.getElementById('regenerateFeedbackPanel').style.display='none';
+  document.getElementById('draftMeta').style.display='none';
+  ['mpanel-hashtags','mpanel-versions','mpanel-editorial','mpanel-fact'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('postContext').value='';
+  autoSave();
+}
+
+// ─── Draft input listener ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('draftContent').addEventListener('input', function() {
+    const text = this.textContent.trim();
+    updateMeta(text);
+    const hasText = text.length > 0;
+    document.getElementById('draftActions').style.display = hasText ? 'flex' : 'none';
+    document.getElementById('regenerateFeedbackPanel').style.display = hasText ? 'block' : 'none';
+    if (!hasText) document.getElementById('draftMeta').style.display = 'none';
+  });
+});
+
+// ─── Init ──────────────────────────────────────────────────────────────────
+(async()=>{
+  await loadSettings();
+  await loadWorkspace();
+  if (!sources.length) renderSources();
+})();
+</script>
+</body>
+</html>

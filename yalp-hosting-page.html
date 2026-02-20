@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YALP — Yet Another LinkedIn Poster</title>
+  <meta name="description" content="A no-frills LinkedIn and blog post drafter that runs on your existing Claude subscription. No separate account, no extra cost.">
+  <meta property="og:title" content="YALP — Yet Another LinkedIn Poster">
+  <meta property="og:description" content="Draft better LinkedIn posts and blog content using your own sources. Powered by Claude.">
+  <meta property="og:url" content="https://yalp.orchestratorai.pro">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e0f;
+      --surface: #16161a;
+      --border: rgba(255,255,255,0.08);
+      --accent: #c8f060;
+      --text: #e8e8e6;
+      --text-dim: #9a9a95;
+      --text-dimmer: #5a5a55;
+      --r: 10px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 48px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .logo-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .logo-sub {
+      font-size: 9px;
+      color: var(--text-dimmer);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .logo-version {
+      font-size: 9px;
+      color: var(--text-dimmer);
+      opacity: 0.5;
+      letter-spacing: 0.04em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .topbar-link {
+      font-size: 11px;
+      color: var(--text-dimmer);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: color 0.15s;
+    }
+
+    .topbar-link:hover { color: var(--text-dim); }
+
+    .badge {
+      font-size: 10px;
+      color: var(--bg);
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+
+    /* Iframe wrapper */
+    .frame-wrap {
+      position: fixed;
+      top: 48px; left: 0; right: 0; bottom: 0;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* Loading state */
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: var(--bg);
+      pointer-events: none;
+      transition: opacity 0.4s;
+    }
+
+    .loading.hidden { opacity: 0; }
+
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(200,240,96,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .loading-text {
+      font-size: 11px;
+      color: var(--text-dimmer);
+      letter-spacing: 0.06em;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="logo">
+      <span class="logo-title">YALP</span>
+      <span class="logo-version">v0.1</span>
+      <span class="logo-sub">Yet Another LinkedIn Poster</span>
+    </div>
+    <div class="topbar-right">
+      <span class="badge">Powered by Claude</span>
+      <a href="https://abaditya.com" target="_blank" class="topbar-link">abaditya.com</a>
+      <a href="https://orchestratorai.pro" target="_blank" class="topbar-link">OrchestratorAI</a>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <span class="loading-text">Loading YALP...</span>
+    </div>
+    <iframe
+      id="yalpFrame"
+      src="https://claude.site/public/artifacts/07a94a2b-63d4-441a-8265-eff4e32c69a7/embed"
+      allow="clipboard-write"
+      allowfullscreen
+      title="YALP — Yet Another LinkedIn Poster"
+      onload="document.getElementById('loading').classList.add('hidden')"
+    ></iframe>
+  </div>
+
+</body>
+</html>
